@@ -7,12 +7,27 @@
 
 import PackageDescription
 
-let rustBuildDir = "../target/debug/"
+// This is only used for local builds; the directory won't exist when used as a (remote) dependency.
+let rustBuildDir: String = {
+    let manifestPath = #filePath
+    if let lastDirectorySep = manifestPath.lastIndex(of: "/") {
+        return manifestPath[...lastDirectorySep] + "target/debug/"
+    } else {
+        return "target/debug/"
+    }
+}()
+
+var testDependencies: [Target.Dependency] = ["LibSignalClient"]
+var binaryTargets: [Target] = []
+if let ffiXCFrameworkPath = Context.environment["LIBSIGNAL_FFI_XCFRAMEWORK"] {
+    testDependencies.append("LibSignalFfi")
+    binaryTargets.append(.binaryTarget(name: "LibSignalFfi", path: ffiXCFrameworkPath))
+}
 
 let package = Package(
     name: "LibSignalClient",
     platforms: [
-        .macOS(.v10_15), .iOS(.v13),
+        .macOS(.v10_15), .iOS(.v15),
     ],
     products: [
         .library(
@@ -24,10 +39,11 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.4.3")
     ],
     targets: [
-        .systemLibrary(name: "SignalFfi"),
+        .systemLibrary(name: "SignalFfi", path: "swift/Sources/SignalFfi"),
         .target(
             name: "LibSignalClient",
             dependencies: ["SignalFfi"],
+            path: "swift/Sources/LibSignalClient",
             swiftSettings: [.enableExperimentalFeature("StrictConcurrency")],
             linkerSettings: [
                 .linkedLibrary("stdc++", .when(platforms: [.linux]))
@@ -35,10 +51,11 @@ let package = Package(
         ),
         .testTarget(
             name: "LibSignalClientTests",
-            dependencies: ["LibSignalClient"],
+            dependencies: testDependencies,
+            path: "swift/Tests/LibSignalClientTests",
             resources: [.process("Resources")],
             swiftSettings: [.enableExperimentalFeature("StrictConcurrency")],
             linkerSettings: [.unsafeFlags(["-L\(rustBuildDir)"])]
         ),
-    ]
+    ] + binaryTargets
 )

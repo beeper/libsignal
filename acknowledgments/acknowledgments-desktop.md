@@ -1301,7 +1301,7 @@ You should also get your employer (if you work as a programmer) or school, if an
 
 ```
 
-## boring-sys 5.2.0
+## boring-sys 5.3.0
 
 ```
 
@@ -2836,7 +2836,7 @@ limitations under the License.
 
 ```
 
-## boring 5.2.0
+## boring 5.3.0
 
 ```
 Copyright 2011-2017 Google Inc.
@@ -3184,7 +3184,7 @@ THIS SOFTWARE.
 
 ```
 
-## rustls-webpki 0.103.15
+## rustls-webpki 0.103.16
 
 ```
 Except as otherwise noted, this project is licensed under the following
@@ -3450,7 +3450,7 @@ DEALINGS IN THE SOFTWARE.
 
 ```
 
-## boring-sys 5.2.0
+## boring-sys 5.3.0
 
 ```
 Copyright (c) 2014 Alex Crichton
@@ -4179,7 +4179,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## rustls-native-certs 0.8.4, rustls 0.23.45
+## rustls-native-certs 0.8.4, rustls 0.23.46
 
 ```
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -4297,7 +4297,7 @@ DEALINGS IN THE SOFTWARE.
 
 ```
 
-## tokio-boring 5.2.0
+## tokio-boring 5.3.0
 
 ```
 Copyright (c) 2016 Tokio contributors
@@ -6308,7 +6308,7 @@ THE SOFTWARE.
 
 ```
 
-## ctutils 0.4.2
+## ctutils 0.4.5
 
 ```
 Copyright (c) 2025-2026 The RustCrypto Project Developers
@@ -7153,7 +7153,7 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ```
 
-## tokio-stream 0.1.18, tokio-util 0.7.18, tokio 1.52.3
+## tokio-stream 0.1.18, tokio-util 0.7.18, tokio 1.54.1
 
 ```
 MIT License

@@ -501,8 +501,8 @@ dependencies = [
 
 [[package]]
 name = "boring"
-version = "5.2.0"
-source = "git+https://github.com/signalapp/boring?tag=signal-v5.2.0#1405df0a23a0335618f88ed328c76f67646b088f"
+version = "5.3.0"
+source = "git+https://github.com/signalapp/boring?tag=signal-v5.3.0#b518db81426b8b53e84b1cb1cda43fdfd021022c"
 dependencies = [
  "bitflags 2.13.0",
  "boring-sys",
@@ -513,8 +513,8 @@ dependencies = [
 
 [[package]]
 name = "boring-sys"
-version = "5.2.0"
-source = "git+https://github.com/signalapp/boring?tag=signal-v5.2.0#1405df0a23a0335618f88ed328c76f67646b088f"
+version = "5.3.0"
+source = "git+https://github.com/signalapp/boring?tag=signal-v5.3.0#b518db81426b8b53e84b1cb1cda43fdfd021022c"
 dependencies = [
  "bindgen",
  "cmake",
@@ -1050,9 +1050,9 @@ dependencies = [
 
 [[package]]
 name = "ctutils"
-version = "0.4.2"
+version = "0.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d5515a3834141de9eafb9717ad39eea8247b5674e6066c404e8c4b365d2a29e"
+checksum = "38d28fb6aa7dd680b3ffd1a3e64e115c177bdba63c0ae7f9cd48129ff05c4fa0"
 dependencies = [
  "cmov",
 ]
@@ -2715,6 +2715,7 @@ dependencies = [
  "device-transfer",
  "displaydoc",
  "futures-util",
+ "hex",
  "hmac",
  "http",
  "itertools 0.15.0",
@@ -2801,14 +2802,14 @@ dependencies = [
 
 [[package]]
 name = "libsignal-debug"
-version = "0.105.0"
+version = "0.1.0"
 dependencies = [
  "cfg-if",
 ]
 
 [[package]]
 name = "libsignal-ffi"
-version = "0.105.0"
+version = "0.106.1"
 dependencies = [
  "cpufeatures 0.2.17",
  "libsignal-ffi-impl",
@@ -2817,7 +2818,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-ffi-impl"
-version = "0.105.0"
+version = "0.106.1"
 dependencies = [
  "cpufeatures 0.2.17",
  "hex",
@@ -2854,7 +2855,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-jni"
-version = "0.105.0"
+version = "0.106.1"
 dependencies = [
  "libsignal-debug",
  "libsignal-jni-impl",
@@ -2862,7 +2863,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-jni-impl"
-version = "0.105.0"
+version = "0.106.1"
 dependencies = [
  "assert_matches",
  "cfg-if",
@@ -2895,7 +2896,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-jni-testing"
-version = "0.105.0"
+version = "0.106.1"
 dependencies = [
  "jni",
  "libsignal-bridge-testing",
@@ -2906,7 +2907,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-keytrans"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "assert_matches",
  "const-str",
@@ -3217,7 +3218,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-node"
-version = "0.105.0"
+version = "0.106.1"
 dependencies = [
  "futures",
  "libsignal-bridge",
@@ -3293,7 +3294,9 @@ dependencies = [
  "sha2 0.11.0",
  "signal-crypto",
  "spqr",
+ "strum",
  "subtle",
+ "test-case",
  "thiserror 2.0.18",
  "uuid",
  "zerocopy",
@@ -3304,9 +3307,11 @@ name = "libsignal-protocol-test-support"
 version = "0.1.0"
 dependencies = [
  "arbitrary",
+ "async-trait",
  "libsignal-protocol",
  "log",
  "rand 0.9.4",
+ "thiserror 2.0.18",
 ]
 
 [[package]]
@@ -4665,9 +4670,9 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.23.45"
+version = "0.23.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0d41d731c7d2f962d1ccc364cec258de3c0e93b38c2fb3ba97ac74513048d634"
+checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
 dependencies = [
  "once_cell",
  "ring",
@@ -4727,9 +4732,9 @@ checksum = "eec689c0bc40ff2458a5977b6619cb718087084a18e02a131c599b62d05e1a5f"
 
 [[package]]
 name = "rustls-webpki"
-version = "0.103.15"
+version = "0.103.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f3c3cf1d8b1e7d4927e2d154c3fcb02979afb9939629c62cd9048d4f07b60ac2"
+checksum = "4443b1b6d39d7c663139942cc4558262562d2c84123bb6282ef177009ca8b281"
 dependencies = [
  "ring",
  "rustls-pki-types",
@@ -5563,9 +5568,9 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.52.3"
+version = "1.54.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8fc7f01b389ac15039e4dc9531aa973a135d7a4135281b12d7c1bc79fd57fffe"
+checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
 dependencies = [
  "bytes",
  "libc",
@@ -5578,8 +5583,8 @@ dependencies = [
 
 [[package]]
 name = "tokio-boring"
-version = "5.2.0"
-source = "git+https://github.com/signalapp/boring?tag=signal-v5.2.0#1405df0a23a0335618f88ed328c76f67646b088f"
+version = "5.3.0"
+source = "git+https://github.com/signalapp/boring?tag=signal-v5.3.0#b518db81426b8b53e84b1cb1cda43fdfd021022c"
 dependencies = [
  "boring",
  "boring-sys",
@@ -6119,9 +6124,9 @@ dependencies = [
 
 [[package]]
 name = "webpki-root-certs"
-version = "1.0.8"
+version = "1.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0d46a5a140e6f7afeccd8eae97eff335163939eac8b929834875168b29b3d267"
+checksum = "58ec80e73fd8baf57bf0d9615554c75348bda990d6d5bbeab964dd068319fecb"
 dependencies = [
  "rustls-pki-types",
 ]
