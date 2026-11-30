@@ -131,8 +131,8 @@ fn verify_tree_head_signature(
         .map_err(|_| Error::VerificationFailed("failed to verify tree head signature".to_string()))
 }
 
-/// Checks that a FullTreeHead structure is valid. It stores the tree head for
-/// later requests if it succeeds.
+/// Checks that a FullTreeHead structure is valid, and returns the tree head for
+/// the caller to store.
 fn verify_full_tree_head(
     config: &PublicConfig,
     fth: &FullTreeHead,
@@ -143,6 +143,9 @@ fn verify_full_tree_head(
 ) -> Result<LastTreeHead> {
     let tree_head = get_proto_field(&fth.tree_head, "tree_head")?;
 
+    // Verify the consistency proofs against the last tree head and the last
+    // distinguished tree head that the client stored. If the client has not
+    // stored one yet, its proof must be empty.
     {
         let current_tree_head = (tree_head, &root);
         if let Some(verify) = check_consistency_metadata(
@@ -161,21 +164,31 @@ fn verify_full_tree_head(
         }
     }
 
-    // 2. Verify the signatures in TreeHead.signature.
-    {
-        for (key, head) in
-            &tree_head
-                .to_single_signature_tree_heads(config)
+    // Verify the signatures in TreeHead.signature.
+    match config.mode.get_associated_keys() {
+        None => {
+            let head = tree_head
+                .to_single_signature_tree_head()
                 .ok_or(Error::BadData(
-                    "server signatures are either missing or not available for all auditors"
-                        .to_string(),
-                ))?
-        {
-            verify_tree_head_signature(config, head, &root, &config.signature_key, Some(key))?;
+                    "tree head must have exactly one server signature".to_string(),
+                ))?;
+            verify_tree_head_signature(config, &head, &root, &config.signature_key, None)?;
+        }
+        Some(keys) => {
+            for (key, head) in
+                &tree_head
+                    .to_single_signature_tree_heads(keys)
+                    .ok_or(Error::BadData(
+                        "server signatures are either missing or not available for all auditors"
+                            .to_string(),
+                    ))?
+            {
+                verify_tree_head_signature(config, head, &root, &config.signature_key, Some(key))?;
+            }
         }
     }
 
-    // 3. Verify that the timestamp in TreeHead is sufficiently recent.
+    // Verify that the timestamp in TreeHead is sufficiently recent.
     verify_timestamp(
         Qualifier::Server,
         tree_head.timestamp,
@@ -183,8 +196,7 @@ fn verify_full_tree_head(
         now,
     )?;
 
-    // 4. If third-party auditing is used, verify every auditor_tree_head with the
-    //    steps described in Section 11.2.
+    // If third-party auditing is used, verify every auditor_tree_head.
     if let DeploymentMode::ThirdPartyAuditing(auditor_keys) = &config.mode {
         let key_head_pairs = fth
             .auditor_tree_heads(auditor_keys.iter())
@@ -196,7 +208,7 @@ fn verify_full_tree_head(
         for (verifying_key, auditor_tree_head) in key_head_pairs.iter() {
             let auditor_head = get_proto_field(&auditor_tree_head.tree_head, "tree_head")?;
 
-            // 2. Verify that TreeHead.timestamp is sufficiently recent.
+            // Verify that its timestamp is sufficiently recent.
             verify_timestamp(
                 Qualifier::Validator,
                 auditor_head.timestamp,
@@ -204,8 +216,8 @@ fn verify_full_tree_head(
                 now,
             )?;
 
-            // 3. Verify that TreeHead.tree_size is sufficiently close to the most
-            //    recent tree head from the service operator.
+            // Verify that its tree_size is sufficiently close to the most recent tree
+            // head from the service operator.
             if auditor_head.tree_size > tree_head.tree_size {
                 return Err(Error::BadData(
                     "auditor tree head may not be further along than service tree head".to_string(),
@@ -216,9 +228,8 @@ fn verify_full_tree_head(
                     "auditor tree head is too far behind service tree head".to_string(),
                 ));
             }
-            // 4. Verify the consistency proof between this tree head and the most
-            //    recent tree head from the service operator.
-            // 1. Verify the signature in TreeHead.signature.
+            // Verify the consistency proof between this tree head and the most recent
+            // tree head from the service operator, and its signature.
             if tree_head.tree_size > auditor_head.tree_size {
                 let auditor_root: &[u8; 32] =
                     get_proto_field(&auditor_tree_head.root_value, "root_value")?
@@ -378,57 +389,6 @@ fn verify_timestamp(
         )));
     }
     Ok(())
-}
-
-/// Checks that the provided FullTreeHead has a valid consistency proof relative
-/// to the provided distinguished head.
-pub fn verify_distinguished(
-    fth: &FullTreeHead,
-    last_tree_head: Option<&LastTreeHead>,
-    last_distinguished_tree_head: &LastTreeHead,
-) -> Result<()> {
-    let tree_size = get_proto_field(&fth.tree_head, "tree_head")?.tree_size;
-
-    if last_tree_head.is_none() {
-        return Ok(());
-    }
-    let root = match last_tree_head {
-        Some(LastTreeHead(tree_head, root)) if tree_head.tree_size == tree_size => root,
-        _ => {
-            return Err(Error::BadData(
-                "expected tree head not found in storage".to_string(),
-            ));
-        }
-    };
-
-    let LastTreeHead(
-        TreeHead {
-            tree_size: distinguished_size,
-            timestamp: _,
-            signatures: _,
-        },
-        distinguished_root,
-    ) = last_distinguished_tree_head;
-
-    // Handle special case when tree_size == distinguished_size.
-    if tree_size == *distinguished_size {
-        let result = if root == distinguished_root {
-            Ok(())
-        } else {
-            Err(Error::BadData(
-                "root hash does not match expected value".to_string(),
-            ))
-        };
-        return result;
-    }
-
-    Ok(verify_consistency_proof(
-        *distinguished_size,
-        tree_size,
-        &get_hash_proof(&fth.distinguished)?,
-        distinguished_root,
-        root,
-    )?)
 }
 
 fn evaluate_vrf_proof(
@@ -1000,6 +960,7 @@ mod test {
     use test_case::test_case;
 
     use super::*;
+    use crate::SingleSignatureTreeHead;
     use crate::proto::PrefixProof;
 
     const MAX_AHEAD: Duration = Duration::from_secs(42);
@@ -1400,5 +1361,67 @@ mod test {
         let data = wrapper.inner.expect("valid test data");
 
         assert_eq!(1, data.greatest_version(),);
+    }
+
+    enum TreeHeadSignature {
+        Missing,
+        Valid,
+        WrongKey,
+        WithAuditorKey,
+        TwoSignatures,
+    }
+
+    #[test_case(TreeHeadSignature::Valid => matches Ok(()); "valid")]
+    #[test_case(TreeHeadSignature::Missing => matches Err(Error::BadData(_)); "missing")]
+    #[test_case(TreeHeadSignature::WrongKey => matches Err(Error::VerificationFailed(_)); "wrong key")]
+    #[test_case(TreeHeadSignature::WithAuditorKey => matches Ok(()); "with auditor key")]
+    #[test_case(TreeHeadSignature::TwoSignatures => matches Err(Error::BadData(_)); "two signatures")]
+    fn verify_full_tree_head_contact_monitoring(signature: TreeHeadSignature) -> Result<()> {
+        use ed25519_dalek::{Signer as _, SigningKey};
+
+        let operator_key = SigningKey::from_bytes(&[1; 32]);
+        let config = PublicConfig {
+            mode: DeploymentMode::ContactMonitoring,
+            signature_key: operator_key.verifying_key(),
+            vrf_key: vrf::PublicKey::try_from(const_str::hex!(
+                "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+            ))
+            .expect("valid VRF key"),
+        };
+        let root = [2; 32];
+        let now = SystemTime::now();
+        let unsigned = TreeHead {
+            tree_size: 4,
+            timestamp: make_timestamp(now),
+            signatures: vec![],
+        };
+        let sign = |key: &SigningKey, auditor_public_key: Vec<u8>| {
+            let header =
+                SingleSignatureTreeHead(unsigned.clone()).to_signable_header(&root, &config, None);
+            crate::proto::Signature {
+                auditor_public_key,
+                signature: key.sign(&header).to_bytes().to_vec(),
+            }
+        };
+        let signatures = match signature {
+            TreeHeadSignature::Missing => vec![],
+            TreeHeadSignature::Valid => vec![sign(&operator_key, vec![])],
+            TreeHeadSignature::WrongKey => vec![sign(&SigningKey::from_bytes(&[3; 32]), vec![])],
+            TreeHeadSignature::WithAuditorKey => vec![sign(&operator_key, vec![4; 32])],
+            TreeHeadSignature::TwoSignatures => {
+                vec![sign(&operator_key, vec![]), sign(&operator_key, vec![])]
+            }
+        };
+        let fth = FullTreeHead {
+            tree_head: Some(TreeHead {
+                signatures,
+                ..unsigned
+            }),
+            last: vec![],
+            distinguished: vec![],
+            full_auditor_tree_heads: vec![],
+        };
+
+        verify_full_tree_head(&config, &fth, root, None, None, now).map(|_| ())
     }
 }

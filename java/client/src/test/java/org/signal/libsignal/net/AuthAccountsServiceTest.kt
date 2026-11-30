@@ -6,12 +6,14 @@
 package org.signal.libsignal.net
 
 import kotlinx.coroutines.test.runTest
+import org.signal.libsignal.internal.BridgeChallengeAnswer
 import org.signal.libsignal.internal.BridgeConfirmedMfaKeyMetadata
 import org.signal.libsignal.internal.BridgeMfaKeyKind
 import org.signal.libsignal.internal.ConfirmTotpKeyOut
 import org.signal.libsignal.internal.FinishMfaVerificationOut
 import org.signal.libsignal.internal.FinishWebAuthnRegistrationOut
 import org.signal.libsignal.internal.GenerateTotpKeyOut
+import org.signal.libsignal.internal.GetAccountIdentityOut
 import org.signal.libsignal.internal.GetCapabilitiesOut
 import org.signal.libsignal.internal.GetEntitlementsOut
 import org.signal.libsignal.internal.ListMfaKeysOut
@@ -24,6 +26,7 @@ import org.signal.libsignal.internal.StartWebAuthnRegistrationOut
 import org.signal.libsignal.internal.TokioAsyncContext
 import org.signal.libsignal.internal.await
 import org.signal.libsignal.net.assertNonSuccess
+import org.signal.libsignal.usernames.UsernameHash
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,6 +34,42 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class AuthAccountsServiceTest {
+  @Test
+  fun testGetAccountIdentity() =
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_GetAccountIdentityTests(),
+        AuthenticatedChatConnection::fakeConnect,
+        ::AuthAccountsService,
+        invoke = { chat, _ ->
+          chat.getAccountIdentity()
+        },
+        check = { expected, actual ->
+          when (expected) {
+            is GetAccountIdentityOut.Success -> {
+              // Build the expected value by hand rather than reusing
+              // AccountIdentity.fromInternal, so the conversion is independently checked.
+              val raw = expected._0
+              assertEquals(
+                AccountIdentity(
+                  aci = raw.aci,
+                  pni = raw.pni,
+                  e164 = raw.e164,
+                  usernameHash = raw.usernameHash?.let { UsernameHash(it) },
+                  usernameLinkHandle = raw.usernameLinkHandle,
+                ),
+                assertIs<RequestResult.Success<AccountIdentity>>(actual).result,
+              )
+            }
+
+            GetAccountIdentityOut.MissingIdentifiers -> {
+              assertIs<RequestResult.ApplicationError>(actual)
+            }
+          }
+        },
+      )
+    }
+
   @Test
   fun testDeleteAccount() =
     runTest {
@@ -123,15 +162,20 @@ class AuthAccountsServiceTest {
         },
         check = { expected, actual ->
           when (expected) {
-            is GenerateTotpKeyOut.Success ->
+            is GenerateTotpKeyOut.Success -> {
               assertEquals(
                 PendingTotpKey.fromInternal(expected._0),
                 assertIs<RequestResult.Success<PendingTotpKey>>(actual).result,
               )
-            GenerateTotpKeyOut.TooManyTotpKeys ->
+            }
+
+            GenerateTotpKeyOut.TooManyTotpKeys -> {
               actual.assertNonSuccess<_, _, TooManyTotpKeysException>()
-            GenerateTotpKeyOut.TooManyMfaKeys ->
+            }
+
+            GenerateTotpKeyOut.TooManyMfaKeys -> {
               actual.assertNonSuccess<_, _, TooManyMfaKeysException>()
+            }
           }
         },
       )
@@ -155,15 +199,20 @@ class AuthAccountsServiceTest {
         },
         check = { expected, actual ->
           when (expected) {
-            is ConfirmTotpKeyOut.Success ->
+            is ConfirmTotpKeyOut.Success -> {
               assertEquals(
                 expected._0,
                 assertIs<RequestResult.Success<Int>>(actual).result,
               )
-            ConfirmTotpKeyOut.OneTimePasswordNotVerified ->
+            }
+
+            ConfirmTotpKeyOut.OneTimePasswordNotVerified -> {
               actual.assertNonSuccess<_, _, MfaNotVerifiedException>()
-            ConfirmTotpKeyOut.TooManyMfaKeys ->
+            }
+
+            ConfirmTotpKeyOut.TooManyMfaKeys -> {
               actual.assertNonSuccess<_, _, TooManyMfaKeysException>()
+            }
           }
         },
       )
@@ -285,13 +334,16 @@ class AuthAccountsServiceTest {
         },
         check = { expected, actual ->
           when (expected) {
-            is StartWebAuthnRegistrationOut.Success ->
+            is StartWebAuthnRegistrationOut.Success -> {
               assertEquals(
                 WebAuthnCreateParameters.fromInternal(expected._0),
                 assertIs<RequestResult.Success<WebAuthnCreateParameters>>(actual).result,
               )
-            StartWebAuthnRegistrationOut.TooManyMfaKeys ->
+            }
+
+            StartWebAuthnRegistrationOut.TooManyMfaKeys -> {
               actual.assertNonSuccess<_, _, TooManyMfaKeysException>()
+            }
           }
         },
       )
@@ -316,15 +368,20 @@ class AuthAccountsServiceTest {
         },
         check = { expected, actual ->
           when (expected) {
-            is FinishWebAuthnRegistrationOut.Success ->
+            is FinishWebAuthnRegistrationOut.Success -> {
               assertEquals(
                 expected._0,
                 assertIs<RequestResult.Success<Int>>(actual).result,
               )
-            FinishWebAuthnRegistrationOut.WebAuthnRegistrationUnsuccessful ->
+            }
+
+            FinishWebAuthnRegistrationOut.WebAuthnRegistrationUnsuccessful -> {
               actual.assertNonSuccess<_, _, WebAuthnRegistrationUnsuccessfulException>()
-            FinishWebAuthnRegistrationOut.TooManyMfaKeys ->
+            }
+
+            FinishWebAuthnRegistrationOut.TooManyMfaKeys -> {
               actual.assertNonSuccess<_, _, TooManyMfaKeysException>()
+            }
           }
         },
       )
@@ -379,9 +436,13 @@ class AuthAccountsServiceTest {
         },
         check = { expected, actual ->
           when (expected) {
-            SetMfaKeyMetadataOut.Success -> assertIs<RequestResult.Success<Unit>>(actual)
-            SetMfaKeyMetadataOut.KeyNotFound ->
+            SetMfaKeyMetadataOut.Success -> {
+              assertIs<RequestResult.Success<Unit>>(actual)
+            }
+
+            SetMfaKeyMetadataOut.KeyNotFound -> {
               actual.assertNonSuccess<_, _, MfaKeyNotFoundException>()
+            }
           }
         },
       )
@@ -421,6 +482,7 @@ class AuthAccountsServiceTest {
               val response = assertIs<RequestResult.Success<StartMfaVerificationResponse>>(actual).result
               assertEquals(expected._0, response)
             }
+
             StartMfaVerificationOut.Malformed -> {
               assertIs<UnexpectedResponseException>(
                 assertIs<RequestResult.ApplicationError>(actual).cause,
@@ -446,6 +508,7 @@ class AuthAccountsServiceTest {
             FinishMfaVerificationOut.Success -> {
               assertIs<RequestResult.Success<Unit>>(actual)
             }
+
             FinishMfaVerificationOut.FailedToVerify -> {
               actual.assertNonSuccess<_, _, MfaNotVerifiedException>()
             }
@@ -469,6 +532,7 @@ class AuthAccountsServiceTest {
             is GetEntitlementsOut.Success -> {
               assertEquals(expected._0, assertIs<RequestResult.Success<AccountEntitlements>>(actual).result)
             }
+
             GetEntitlementsOut.Malformed -> {
               assertIs<UnexpectedResponseException>(
                 assertIs<RequestResult.ApplicationError>(actual).cause,
@@ -497,6 +561,7 @@ class AuthAccountsServiceTest {
                 assertIs<RequestResult.Success<Set<DeviceCapability>>>(actual).result,
               )
             }
+
             GetCapabilitiesOut.Malformed -> {
               assertIs<UnexpectedResponseException>(
                 assertIs<RequestResult.ApplicationError>(actual).cause,
@@ -506,4 +571,49 @@ class AuthAccountsServiceTest {
         },
       )
     }
+
+  @Test
+  fun testAnswerChallenge() =
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_AnswerChallengeTests(),
+        AuthenticatedChatConnection::fakeConnect,
+        ::AuthAccountsService,
+        invoke = { chat, req ->
+          chat.answerChallenge(
+            req.token,
+            when (req.answer) {
+              is BridgeChallengeAnswer.Push -> ChallengeAnswer.Push(req.answer._0)
+              is BridgeChallengeAnswer.Captcha -> ChallengeAnswer.Captcha(req.answer._0)
+            },
+          )
+        },
+        check = { expected, actual ->
+          assertEquals(expected, assertIs<RequestResult.Success<Boolean>>(actual).result)
+        },
+      )
+    }
+
+  @Test
+  fun testSetZkCredentialKey() {
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_SetZkCredentialKeyTests(),
+        AuthenticatedChatConnection::fakeConnect,
+        ::AuthAccountsService,
+        invoke = { chat, _ ->
+          chat.setZkCredentialKey(
+            rngSeedForTesting = DeterministicRandomSeedUseOnlyForTesting(0),
+          )
+        },
+        check = { expected, actual ->
+          if (expected == null) {
+            assertIs<RequestResult.ApplicationError>(actual, actual.toString())
+          } else {
+            assertEquals(expected, actual.assertSuccess())
+          }
+        },
+      )
+    }
+  }
 }
