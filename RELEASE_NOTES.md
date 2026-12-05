@@ -1,3 +1,3 @@
-v0.108.7
+v0.109.1
 
-- Change profiles v2 encryption
+- Added AvatarCdnUrlValidationConfig.validateUrl()
