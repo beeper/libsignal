@@ -134,8 +134,8 @@ jobs:
         fi
 
         if [ "${{ matrix.target }}" = "aarch64-pc-windows-gnullvm" ]; then
-          choco install wget
-          wget -q https://github.com/1Conan/llvm-mingw/releases/download/20250721/llvm-mingw-20250721-ucrt-aarch64.zip
+          choco install wget unzip
+          wget -q https://github.com/beeper/llvm-mingw/releases/download/20250721/llvm-mingw-20250721-ucrt-aarch64.zip
           unzip -q llvm-mingw*.zip
           rm  llvm-mingw*.zip
           mv llvm-mingw* /c/llvm-mingw
