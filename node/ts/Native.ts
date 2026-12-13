@@ -1662,6 +1662,10 @@ export type ArgFfiUserBasedAuthorizationInternal =
 export const NetRemoteConfigKeys = [
   'chatRequestConnectionCheckTimeoutMillis',
   'offerCompressionForKeyTransparency',
+  'expireEd25519Root.chat',
+  'expireEd25519Root.allServices',
+  'expireRsaRoot.chat',
+  'expireRsaRoot.allServices',
   'grpc.AccountsAnonymousLookupUsernameHash',
   'grpc.AccountsAnonymousLookupUsernameLink.2',
   'grpc.AccountsAnonymousCheckAccountExistence.2',
@@ -1728,6 +1732,11 @@ type NativeFunctions = {
     token: string,
     answer: ArgFfiBridgeChallengeAnswer
   ) => CancellablePromise<boolean>;
+  AuthenticatedChatConnection_change_device_password: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>,
+    new_password: string
+  ) => CancellablePromise<void>;
   AuthenticatedChatConnection_clear_push_token: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>
@@ -3635,6 +3644,7 @@ type NativeFunctions = {
   TESTING_CdsiLookupResponseConvert: (
     asyncRuntime: Wrapper<TokioAsyncContext>
   ) => CancellablePromise<LookupResponse>;
+  TESTING_ChangeDevicePasswordTests: () => Array<GrpcTestCaseFfi<string, void>>;
   TESTING_ChatConnectErrorConvert: (error_description: string) => void;
   TESTING_ChatRequestGetBody: (request: Wrapper<HttpRequest>) => Bytes;
   TESTING_ChatRequestGetHeaderNames: (
@@ -4673,6 +4683,7 @@ const {
   AuthCredentialWithPniResponse_CheckValidContents,
   AuthCredentialWithPni_CheckValidContents,
   AuthenticatedChatConnection_answer_challenge,
+  AuthenticatedChatConnection_change_device_password,
   AuthenticatedChatConnection_clear_push_token,
   AuthenticatedChatConnection_clear_registration_lock,
   AuthenticatedChatConnection_confirm_totp_key,
@@ -5221,6 +5232,7 @@ const {
   TESTING_BulkPullFromStream_NextChunk,
   TESTING_CdsiLookupErrorConvert,
   TESTING_CdsiLookupResponseConvert,
+  TESTING_ChangeDevicePasswordTests,
   TESTING_ChatConnectErrorConvert,
   TESTING_ChatRequestGetBody,
   TESTING_ChatRequestGetHeaderNames,
@@ -5561,6 +5573,7 @@ export {
   AuthCredentialWithPniResponse_CheckValidContents,
   AuthCredentialWithPni_CheckValidContents,
   AuthenticatedChatConnection_answer_challenge,
+  AuthenticatedChatConnection_change_device_password,
   AuthenticatedChatConnection_clear_push_token,
   AuthenticatedChatConnection_clear_registration_lock,
   AuthenticatedChatConnection_confirm_totp_key,
@@ -6109,6 +6122,7 @@ export {
   TESTING_BulkPullFromStream_NextChunk,
   TESTING_CdsiLookupErrorConvert,
   TESTING_CdsiLookupResponseConvert,
+  TESTING_ChangeDevicePasswordTests,
   TESTING_ChatConnectErrorConvert,
   TESTING_ChatRequestGetBody,
   TESTING_ChatRequestGetHeaderNames,

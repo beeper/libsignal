@@ -1,3 +1,4 @@
-v0.109.1
+v0.109.3
 
-- Added AvatarCdnUrlValidationConfig.validateUrl()
+- Typed APIs:
+  - AuthDevicesService.changeDevicePassword()
